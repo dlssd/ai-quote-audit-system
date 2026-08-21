@@ -3,9 +3,10 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { AmountAudit } from "./components/AmountAudit";
 import { MissingFieldsAlert } from "./components/MissingFieldsAlert";
 import { QuoteInput } from "./components/QuoteInput";
+import type { InputMode } from "./components/QuoteInput";
 import { RecentQuotes } from "./components/RecentQuotes";
 import { ReviewForm } from "./components/ReviewForm";
-import { analyzeQuote, confirmQuote, listQuotes } from "./services/api";
+import { analyzeQuote, analyzeQuoteFile, confirmQuote, listQuotes } from "./services/api";
 import type { QuoteData, QuoteFormData, QuoteResponse } from "./types/quote";
 import { toApiData, toFormData } from "./utils/quote";
 import "./styles.css";
@@ -22,6 +23,9 @@ const SAMPLE_TEXT = `客户：广东天云工程有限公司
 
 export default function App() {
   const [rawText, setRawText] = useState(SAMPLE_TEXT);
+  const [inputMode, setInputMode] = useState<InputMode>("text");
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [fileAnalyzed, setFileAnalyzed] = useState(false);
   const [quote, setQuote] = useState<QuoteResponse | null>(null);
   const [form, setForm] = useState<QuoteFormData | null>(null);
   const [records, setRecords] = useState<QuoteResponse[]>([]);
@@ -70,6 +74,45 @@ export default function App() {
     }
   }
 
+  function handleFileSelect(file: File | null) {
+    setError(null);
+    setFileAnalyzed(false);
+    if (!file) {
+      setSelectedFile(null);
+      return;
+    }
+    const extension = file.name.split(".").pop()?.toLowerCase();
+    if (!extension || !["pdf", "docx", "txt"].includes(extension)) {
+      setSelectedFile(null);
+      setError("不支持的文件类型，仅支持 PDF、DOCX 和 TXT 文件。");
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      setSelectedFile(null);
+      setError("文件大小不能超过 10MB。");
+      return;
+    }
+    setSelectedFile(file);
+  }
+
+  async function handleFileAnalyze() {
+    if (!selectedFile) return;
+    setAnalyzing(true);
+    setError(null);
+    setSuccess(null);
+    try {
+      const response = await analyzeQuoteFile(selectedFile);
+      setQuote(response);
+      setForm(toFormData(response.ai_result));
+      setFileAnalyzed(true);
+      await loadRecords();
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "文件识别失败，请稍后重试。");
+    } finally {
+      setAnalyzing(false);
+    }
+  }
+
   function handleFieldChange(field: keyof QuoteData, value: string) {
     setForm((current) => current ? { ...current, [field]: value } : current);
     setSuccess(null);
@@ -110,7 +153,17 @@ export default function App() {
         {error && <div className="global-message error-message" role="alert"><strong>操作失败</strong><span>{error}</span><button type="button" onClick={() => setError(null)} aria-label="关闭错误提示">×</button></div>}
         {success && <div className="global-message success-banner" role="status"><strong>✓ {success}</strong><span>记录状态已更新为已确认。</span></div>}
 
-        <QuoteInput value={rawText} loading={analyzing} onChange={setRawText} onAnalyze={() => void handleAnalyze()} />
+        <QuoteInput
+          value={rawText}
+          loading={analyzing}
+          mode={inputMode}
+          file={selectedFile}
+          fileAnalyzed={fileAnalyzed}
+          onChange={setRawText}
+          onModeChange={(mode) => { setInputMode(mode); setError(null); }}
+          onFileSelect={handleFileSelect}
+          onAnalyze={() => void (inputMode === "text" ? handleAnalyze() : handleFileAnalyze())}
+        />
 
         {quote && form && (
           <section className="panel review-panel" aria-labelledby="review-title">

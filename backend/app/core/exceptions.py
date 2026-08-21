@@ -62,3 +62,8 @@ class AISchemaValidationError(AppError):
             "AI 返回的数据不符合报价字段要求",
             502,
         )
+
+
+class FileAnalysisError(AppError):
+    def __init__(self, code: str, message: str, status_code: int = 422) -> None:
+        super().__init__(code, message, status_code)

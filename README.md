@@ -44,6 +44,8 @@
 - Pydantic
 - SQLite
 - httpx
+- pypdf
+- python-docx
 
 测试：
 
@@ -51,14 +53,24 @@
 - FastAPI TestClient
 - httpx MockTransport
 
+运行封装：
+
+- Docker
+- Docker Compose
+
 ## 4. 项目结构
 
 ```text
 AI智能报价审核系统/
 ├─ README.md
 ├─ .gitignore
+├─ compose.yaml
+├─ scripts/
+│  └─ verify.ps1
 ├─ backend/
 │  ├─ .env.example
+│  ├─ .dockerignore
+│  ├─ Dockerfile
 │  ├─ requirements.txt
 │  ├─ pytest.ini
 │  ├─ app/
@@ -76,6 +88,8 @@ AI智能报价审核系统/
 │  │  ├─ db/
 │  │  │  ├─ models.py            # SQLite 表结构
 │  │  │  └─ repository.py        # 数据持久化
+│  │  ├─ file_parsing/
+│  │  │  └─ parser.py            # PDF、DOCX、TXT 纯文本提取
 │  │  ├─ schemas/
 │  │  │  └─ quote.py             # Pydantic 请求、响应和报价模型
 │  │  └─ services/
@@ -86,12 +100,15 @@ AI智能报价审核系统/
 │  └─ tests/
 │     ├─ conftest.py
 │     ├─ test_confirm_business_rules.py
+│     ├─ test_file_analysis_api.py
 │     ├─ test_mock_extractor.py
 │     ├─ test_quote_api.py
 │     ├─ test_real_extractor.py
 │     └─ test_validation_service.py
 └─ frontend/
    ├─ .env.example
+   ├─ .dockerignore
+   ├─ Dockerfile
    ├─ package.json
    ├─ package-lock.json
    ├─ vite.config.ts
@@ -154,6 +171,38 @@ npm run dev
 前端默认地址：<http://127.0.0.1:5173>
 
 前端 API 地址由 `frontend/.env.example` 中的 `VITE_API_BASE_URL` 配置，默认连接 `http://127.0.0.1:8000`。
+
+## Docker 快速启动
+
+项目根目录提供 `compose.yaml`，默认使用 Mock AI，不需要 API Key 即可完整演示。
+
+构建并启动：
+
+```powershell
+docker compose up --build
+```
+
+访问地址：
+
+- 前端：<http://127.0.0.1:5173>
+- API：<http://127.0.0.1:8000>
+- Swagger：<http://127.0.0.1:8000/docs>
+
+SQLite 数据保存在 Docker 命名卷 `quote_data` 中。停止服务但保留数据：
+
+```powershell
+docker compose down
+```
+
+如需接入真实模型，可在启动 Compose 前设置 `AI_MODE=real`、`AI_API_KEY`、`AI_BASE_URL` 和 `AI_MODEL` 环境变量。Compose 文件和镜像中不包含任何真实凭据。
+
+Windows 本地最终验证脚本：
+
+```powershell
+.\scripts\verify.ps1
+```
+
+脚本依次执行后端 pytest 和前端生产构建，任一环节失败都会返回非零退出码。
 
 ## 6. AI 模型设计
 
@@ -229,6 +278,7 @@ backend/data/quotes.db
 | 方法 | 路径 | 作用 |
 |---|---|---|
 | POST | `/api/quotes/analyze` | 接收 `raw_text`，执行 AI 提取、Python 金额计算、缺失检测和异常检测，并创建待审核记录。 |
+| POST | `/api/quotes/analyze-file` | 接收不超过 10MB 的 PDF、DOCX 或 TXT，提取文本后复用现有报价分析流程。 |
 | PUT | `/api/quotes/{quote_id}/confirm` | 保存人工 `confirmed_result`，重新执行全部确定性规则并更新为已确认。 |
 | GET | `/api/quotes` | 分页查询最近审核记录，可按状态过滤。 |
 | GET | `/health` | 服务健康检查。 |
@@ -238,6 +288,9 @@ backend/data/quotes.db
 ## 10. 已完成功能
 
 - 客户原始报价文本录入。
+- PDF 文本型文件上传识别。
+- DOCX 文件上传识别，包括段落和表格单元格文本。
+- UTF-8 TXT 文件上传识别，包括 BOM 处理。
 - 11 个报价字段的结构化提取和人工编辑。
 - Mock/Real AI 模式切换。
 - AI 缺失字段保持 `null`。
@@ -252,17 +305,18 @@ backend/data/quotes.db
 - AI、数据库和请求异常处理。
 - 桌面端优先并具备基本移动端适配的单页审核工作台。
 - 后端自动化测试和前端生产构建验证。
+- Docker Compose 双服务运行封装，默认使用 Mock AI。
 
 ## 11. 未完成功能
 
 本次 MVP 没有实现以下扩展能力：
 
-- PDF 上传解析。
 - Excel 上传解析。
 - 图片 OCR。
+- 扫描 PDF / 图片 OCR。
+- 旧版 `.doc` 文件解析。
 - 一张报价中的多产品明细。
 - 用户登录与权限系统。
-- Docker 部署。
 
 这些内容属于后续可扩展功能，不属于当前 MVP 的缺陷。
 
@@ -270,6 +324,8 @@ backend/data/quotes.db
 
 - RealAIExtractor 尚未完成真实第三方模型在线联调，目前仅通过 MockTransport 自动化测试验证请求、响应和异常处理。
 - 当前以单条产品报价为核心场景，不支持一段文本内的多产品明细结构。
+- 当前 PDF 仅支持包含可提取文本层的文件，暂不支持扫描 PDF 或图片 OCR。
+- 暂不支持旧版 `.doc`，Word 文件仅支持 `.docx`。
 - pytest 当前会显示一条 Starlette TestClient/httpx dependency deprecation warning，不影响功能和测试结果。
 
 ## 13. 自动化测试
@@ -283,7 +339,7 @@ backend/data/quotes.db
 当前结果：
 
 ```text
-24 passed
+29 passed
 ```
 
 测试覆盖：
@@ -300,6 +356,8 @@ backend/data/quotes.db
 - 网络异常和配置错误。
 - 非法 JSON。
 - Pydantic 字段类型与 Schema 校验失败。
+- TXT、DOCX 和文本型 PDF 上传、解析并进入现有分析流程。
+- 空文件和不支持文件类型拒绝。
 
 ## 14. AI Coding 使用情况
 

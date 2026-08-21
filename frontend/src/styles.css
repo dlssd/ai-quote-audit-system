@@ -30,10 +30,26 @@ main { width: min(1240px, calc(100% - 40px)); margin: 0 auto; padding: 34px 0 48
 .input-panel, .review-panel, .records-panel { padding: 24px; margin-bottom: 22px; }
 .section-heading { display: flex; justify-content: space-between; gap: 20px; margin-bottom: 18px; }
 .section-heading h2 { margin: 5px 0; font-size: 19px; }
+.input-tabs { display: flex; gap: 4px; width: fit-content; margin: -2px 0 16px; padding: 4px; border-radius: 8px; background: #f2f4f7; }
+.input-tabs button { padding: 7px 15px; border: 0; border-radius: 6px; background: transparent; color: #667085; font-size: 13px; font-weight: 650; }
+.input-tabs button.active { background: #fff; color: #175cd3; box-shadow: 0 1px 3px rgba(16, 24, 40, .1); }
 textarea { width: 100%; min-height: 190px; resize: vertical; padding: 15px 16px; color: #1d2939; background: #fbfcfe; border: 1px solid #d0d5dd; border-radius: 9px; line-height: 1.7; outline: none; }
 textarea:focus, input:focus { border-color: #175cd3; box-shadow: 0 0 0 3px rgba(23, 92, 211, .1); }
 textarea:disabled, input:disabled { background: #f2f4f7; color: #667085; cursor: not-allowed; }
 .input-actions { display: flex; align-items: center; justify-content: space-between; margin-top: 14px; color: #98a2b3; font-size: 12px; }
+.upload-zone { min-height: 190px; display: grid; place-items: center; padding: 24px; border: 1.5px dashed #b8c3d1; border-radius: 10px; background: #fbfcfe; transition: border-color .15s, background .15s; }
+.upload-zone.dragging { border-color: #175cd3; background: #f2f7ff; }
+.upload-picker { display: flex; flex-direction: column; align-items: center; gap: 7px; border: 0; background: transparent; color: #344054; }
+.upload-picker > span:last-child { color: #667085; font-size: 12px; font-weight: 400; }
+.file-icon { width: 44px; height: 44px; display: grid; place-items: center; margin-bottom: 3px; border-radius: 10px; background: #eaf2ff; color: #175cd3; font-size: 22px; font-weight: 750; }
+.selected-file { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 12px; padding: 12px 14px; margin-top: 12px; border: 1px solid #dbe4ef; border-radius: 9px; background: #fff; }
+.selected-file-icon { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 7px; background: #eff6ff; color: #175cd3; font-size: 9px; font-weight: 800; }
+.selected-file div { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.selected-file strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+.selected-file div span { color: #98a2b3; font-size: 11px; }
+.file-state { padding: 4px 8px; border-radius: 999px; background: #f2f4f7; color: #475467; font-size: 11px; font-weight: 650; }
+.file-state.done { background: #ecfdf3; color: #067647; }
+.selected-file > button { width: 28px; height: 28px; border: 0; border-radius: 5px; background: transparent; color: #667085; font-size: 18px; }
 .button { min-height: 42px; padding: 0 20px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 8px; font-weight: 700; }
 .button.primary { background: #175cd3; color: #fff; }
 .button.primary:hover:not(:disabled) { background: #124ba8; }

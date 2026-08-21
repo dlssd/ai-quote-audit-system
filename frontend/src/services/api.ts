@@ -12,12 +12,13 @@ const API_BASE_URL = (
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   let response: Response;
   try {
+    const headers = new Headers(options?.headers);
+    if (!(options?.body instanceof FormData) && !headers.has("Content-Type")) {
+      headers.set("Content-Type", "application/json");
+    }
     response = await fetch(`${API_BASE_URL}${path}`, {
       ...options,
-      headers: {
-        "Content-Type": "application/json",
-        ...options?.headers,
-      },
+      headers,
     });
   } catch {
     throw new Error("无法连接后端服务，请确认 FastAPI 已启动。");
@@ -45,6 +46,15 @@ export function analyzeQuote(rawText: string): Promise<QuoteResponse> {
   return request<QuoteResponse>("/api/quotes/analyze", {
     method: "POST",
     body: JSON.stringify({ raw_text: rawText }),
+  });
+}
+
+export function analyzeQuoteFile(file: File): Promise<QuoteResponse> {
+  const formData = new FormData();
+  formData.append("file", file);
+  return request<QuoteResponse>("/api/quotes/analyze-file", {
+    method: "POST",
+    body: formData,
   });
 }
 
