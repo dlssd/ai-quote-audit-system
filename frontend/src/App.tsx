@@ -35,6 +35,7 @@ export default function App() {
   const [error, setError] = useState<string | null>(null);
   const [recordsError, setRecordsError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  const [reviewDirty, setReviewDirty] = useState(false);
 
   const loadRecords = useCallback(async () => {
     setRecordsLoading(true);
@@ -66,6 +67,7 @@ export default function App() {
       const response = await analyzeQuote(rawText);
       setQuote(response);
       setForm(toFormData(response.ai_result));
+      setReviewDirty(false);
       await loadRecords();
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : "AI 分析失败，请稍后重试。");
@@ -105,6 +107,7 @@ export default function App() {
       setQuote(response);
       setForm(toFormData(response.ai_result));
       setFileAnalyzed(true);
+      setReviewDirty(false);
       await loadRecords();
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : "文件识别失败，请稍后重试。");
@@ -115,6 +118,7 @@ export default function App() {
 
   function handleFieldChange(field: keyof QuoteData, value: string) {
     setForm((current) => current ? { ...current, [field]: value } : current);
+    setReviewDirty(true);
     setSuccess(null);
   }
 
@@ -127,6 +131,7 @@ export default function App() {
       const response = await confirmQuote(quote.id, toApiData(form));
       setQuote(response);
       setForm(toFormData(response.confirmed_result ?? response.ai_result));
+      setReviewDirty(false);
       setSuccess("审核已确认并保存");
       await loadRecords();
     } catch (requestError) {
@@ -141,7 +146,7 @@ export default function App() {
       <header className="topbar">
         <div className="brand-mark">AI</div>
         <div><h1>企业 AI 智能报价审核系统</h1><p>报价提取 · 金额校验 · 人工复核</p></div>
-        <span className="mode-badge">Mock AI 演示模式</span>
+        <span className="mode-badge">模拟 AI 演示模式</span>
       </header>
 
       <main>
@@ -175,7 +180,7 @@ export default function App() {
             <MissingFieldsAlert fields={visibleMissingFields} />
             <div className="review-layout">
               <ReviewForm form={form} initialMissingFields={quote.missing_fields} disabled={saving || quote.status === "CONFIRMED"} onChange={handleFieldChange} />
-              <AmountAudit quote={quote} />
+              <AmountAudit quote={quote} reviewDirty={reviewDirty} />
             </div>
             <div className="confirm-bar">
               <div><strong>人工确认</strong><span>确认后将保存复核结果，并由后端重新计算金额与异常。</span></div>
@@ -188,7 +193,7 @@ export default function App() {
 
         <RecentQuotes quotes={records} loading={recordsLoading} error={recordsError} />
       </main>
-      <footer>企业 AI 智能报价审核系统 · MVP</footer>
+      <footer>企业 AI 智能报价审核系统 · 演示版</footer>
     </div>
   );
 }
